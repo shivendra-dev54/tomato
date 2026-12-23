@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from config.db_connect import get_db
 from config.dependencies import get_current_user
-from controllers import api_controller
+from controllers.payment import payment_webhook, get_payment, order_payment
 from models.user import User
 from schemas.api_schema import PaymentWebhook
 from services.payment_service import verify_webhook_signature
@@ -19,7 +19,7 @@ def payment_webhook(
 ):
 	if not verify_webhook_signature(payload.model_dump(mode="json"), signature):
 		raise HTTPException(status_code=401, detail="Invalid webhook signature")
-	return api_controller.payment_webhook(db, payload)
+	return payment_webhook(db=db, payload=payload)
 
 
 @payments_router.get("/orders/{order_id}/payment")
@@ -28,7 +28,7 @@ def order_payment(
 	user: User = Depends(get_current_user),
 	db: Session = Depends(get_db),
 ):
-	return api_controller.order_payment(db, user, order_id)
+	return order_payment(db=db, user=user, order_id=order_id)
 
 
 @payments_router.get("/payments/{payment_id}")
@@ -37,4 +37,4 @@ def payment(
 	user: User = Depends(get_current_user),
 	db: Session = Depends(get_db),
 ):
-	return api_controller.payment(db, user, payment_id)
+	return get_payment(db, user, payment_id)

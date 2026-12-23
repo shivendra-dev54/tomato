@@ -19,9 +19,9 @@ from models.rider import Rider
 from models.user import User
 from schemas.api_schema import Role, SigninRequest, SignupRequest
 
-_TOKEN_SECRET = os.getenv("TOKEN_SECRET") or secrets.token_urlsafe(32)
-ACCESS_TOKEN_MINUTES = 15
-REFRESH_TOKEN_DAYS = 30
+_TOKEN_SECRET = os.getenv("TOKEN_SECRET") or ""
+ACCESS_TOKEN_MINUTES = (int)(os.getenv("ACCESS_TOKEN_MINUTES") or "60")
+REFRESH_TOKEN_DAYS = (int)(os.getenv("REFRESH_TOKEN_DAYS") or "15")
 
 
 def _b64encode(value: bytes) -> str:

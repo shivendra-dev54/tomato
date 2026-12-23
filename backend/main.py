@@ -3,7 +3,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-import models
 from config.db_connect import Base, engine
 from routers.auth import auth_router
 from routers.customers import customers_router

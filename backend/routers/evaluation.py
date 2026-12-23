@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from config.db_connect import get_db
 from config.dependencies import require_role
-from controllers import api_controller
+from controllers import evaluation
 from models.user import User
 from schemas.api_schema import EvaluationActors
 
@@ -17,4 +17,4 @@ def create_actors(
 	user: User = Depends(admin_user),
 	db: Session = Depends(get_db),
 ):
-	return api_controller.evaluation_actors(db, payload)
+	return evaluation.evaluation_actors(db, payload)

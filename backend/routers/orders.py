@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from config.db_connect import SessionLocal, get_db
 from config.dependencies import get_current_user, require_role
-from controllers import api_controller
+from controllers import order
 from models.user import User
 from schemas.api_schema import OrderCreate, OrderStatusChange
 from services.auth_service import get_user_for_access_token
@@ -22,14 +22,14 @@ def create_order(
 	user: User = Depends(customer_user),
 	db: Session = Depends(get_db),
 ):
-	return api_controller.create_order(db, user, payload)
+	return order.create_order(db, user, payload)
 
 
 @orders_router.get("/{order_id}")
 def get_order(
 	order_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
-	return api_controller.get_order(db, user, order_id)
+	return order.get_order(db, user, order_id)
 
 
 @orders_router.post("/{order_id}/status")
@@ -39,28 +39,28 @@ def update_status(
 	user: User = Depends(get_current_user),
 	db: Session = Depends(get_db),
 ):
-	return api_controller.order_status(db, user, order_id, payload.status)
+	return order.order_status(db, user, order_id, payload.status)
 
 
 @orders_router.post("/{order_id}/cancel")
 def cancel_order(
 	order_id: int, user: User = Depends(customer_user), db: Session = Depends(get_db)
 ):
-	return api_controller.cancel_order(db, user, order_id)
+	return order.cancel_order(db, user, order_id)
 
 
 @orders_router.get("/{order_id}/track")
 def track(
 	order_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
-	return api_controller.track_order(db, user, order_id)
+	return order.track_order(db, user, order_id)
 
 
 @orders_router.get("/{order_id}/status-history")
 def order_history(
 	order_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
-	return api_controller.order_history(db, user, order_id)
+	return order.order_history(db, user, order_id)
 
 
 @orders_router.websocket("/{order_id}/track")
