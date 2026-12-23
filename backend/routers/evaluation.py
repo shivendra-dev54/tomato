@@ -13,8 +13,8 @@ admin_user = require_role("ADMIN")
 
 @evaluation_router.post("/actors")
 def create_actors(
-    payload: EvaluationActors,
-    user: User = Depends(admin_user),
-    db: Session = Depends(get_db),
+	payload: EvaluationActors,
+	user: User = Depends(admin_user),
+	db: Session = Depends(get_db),
 ):
-    return api_controller.evaluation_actors(db, payload)
+	return api_controller.evaluation_actors(db, payload)

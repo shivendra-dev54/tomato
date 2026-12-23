@@ -21,24 +21,22 @@ from utils.reponse_handler import response_handler
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-  Base.metadata.create_all(bind=engine)
-  yield
+	Base.metadata.create_all(bind=engine)
+	yield
 
 
 app = FastAPI(title="tomato: food delivery", lifespan=lifespan)
 
 # allowed origins
-origins = [
-  "*"
-]
+origins = ["*"]
 
 # cors middleware
 app.add_middleware(
-  CORSMiddleware,
-  allow_origins=origins,
-  allow_credentials=True,
-  allow_methods="*",
-  allow_headers="*"
+	CORSMiddleware,
+	allow_origins=origins,
+	allow_credentials=True,
+	allow_methods="*",
+	allow_headers="*",
 )
 
 app.include_router(health_router)
@@ -55,9 +53,4 @@ app.include_router(evaluation_router)
 
 @app.get("/")
 def read_root():
-  return response_handler(
-    200,
-    "welcome to tomato api...",
-    None,
-    True
-  ).model_dump()
+	return response_handler(200, "welcome to tomato api...", None, True).model_dump()

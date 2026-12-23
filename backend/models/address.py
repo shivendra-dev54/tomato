@@ -5,23 +5,21 @@ from config.db_connect import Base
 
 
 class Address(Base):
-    __tablename__ = "addresses"
+	__tablename__ = "addresses"
 
-    id = Column(Integer, primary_key=True, index=True)
+	id = Column(Integer, primary_key=True, index=True)
 
-    user_id = Column(
-        Integer,
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False
-    )
+	user_id = Column(
+		Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+	)
 
-    label = Column(String(50))
-    address = Column(String(500), nullable=False)
+	label = Column(String(50))
+	address = Column(String(500), nullable=False)
 
-    latitude = Column(Float, nullable=False)
-    longitude = Column(Float, nullable=False)
+	latitude = Column(Float, nullable=False)
+	longitude = Column(Float, nullable=False)
 
-    is_default = Column(Boolean, default=False)
+	is_default = Column(Boolean, default=False)
 
-    user = relationship("User", back_populates="addresses")
-    orders = relationship("Order", back_populates="address")
+	user = relationship("User", back_populates="addresses")
+	orders = relationship("Order", back_populates="address")

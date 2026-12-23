@@ -5,21 +5,19 @@ from config.db_connect import Base
 
 
 class MenuItem(Base):
-    __tablename__ = "menu_items"
+	__tablename__ = "menu_items"
 
-    id = Column(Integer, primary_key=True, index=True)
+	id = Column(Integer, primary_key=True, index=True)
 
-    restaurant_id = Column(
-        Integer,
-        ForeignKey("restaurants.id", ondelete="CASCADE"),
-        nullable=False
-    )
+	restaurant_id = Column(
+		Integer, ForeignKey("restaurants.id", ondelete="CASCADE"), nullable=False
+	)
 
-    name = Column(String(150), nullable=False)
-    description = Column(String(500))
+	name = Column(String(150), nullable=False)
+	description = Column(String(500))
 
-    price = Column(Float, nullable=False)
-    is_available = Column(Boolean, default=True, nullable=False)
+	price = Column(Float, nullable=False)
+	is_available = Column(Boolean, default=True, nullable=False)
 
-    restaurant = relationship("Restaurant", back_populates="menu_items")
-    order_items = relationship("OrderItem", back_populates="menu_item")
+	restaurant = relationship("Restaurant", back_populates="menu_items")
+	order_items = relationship("OrderItem", back_populates="menu_item")

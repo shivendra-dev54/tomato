@@ -15,19 +15,19 @@ from main import app
 
 @pytest.fixture
 def client():
-    Base.metadata.drop_all(bind=engine)
-    Base.metadata.create_all(bind=engine)
-    with TestClient(app) as test_client:
-        yield test_client
-    Base.metadata.drop_all(bind=engine)
+	Base.metadata.drop_all(bind=engine)
+	Base.metadata.create_all(bind=engine)
+	with TestClient(app) as test_client:
+		yield test_client
+	Base.metadata.drop_all(bind=engine)
 
 
 @pytest.fixture
 def db_session():
-    from config.db_connect import SessionLocal
+	from config.db_connect import SessionLocal
 
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+	db = SessionLocal()
+	try:
+		yield db
+	finally:
+		db.close()

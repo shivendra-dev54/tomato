@@ -8,4 +8,4 @@ support_router = APIRouter(prefix="/api/support", tags=["Customer Support"])
 
 @support_router.post("/ask")
 def ask(payload: SupportQuestion):
-    return api_controller.support(payload.question)
+	return api_controller.support(payload.question)
