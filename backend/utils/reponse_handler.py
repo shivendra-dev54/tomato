@@ -10,8 +10,8 @@ def response_handler(
     success: bool
 ):
   return ApiResponse(
-    status,
-    message,
-    data,
-    success
+    status=status,
+    message=message,
+    data=data,
+    success=success
   )
