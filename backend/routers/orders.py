@@ -10,7 +10,7 @@ from controllers import order
 from models.user import User
 from schemas.api_schema import OrderCreate, OrderStatusChange
 from services.auth_service import get_user_for_access_token
-from services.workflow_service import track_order
+from services.order_service import track_order
 
 orders_router = APIRouter(prefix="/api/orders", tags=["Orders"])
 customer_user = require_role("CUSTOMER")

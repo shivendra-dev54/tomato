@@ -1,62 +1,87 @@
 from sqlalchemy import (
-	Column,
-	Integer,
-	ForeignKey,
-	DateTime,
-	Enum,
-	func,
-	UniqueConstraint,
+    Integer,
+    ForeignKey,
+    DateTime,
+    Enum,
+    func,
 )
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, Mapped, mapped_column
 
 from config.db_connect import Base
 from models.enums import OfferStatus, DeliveryStatus
 
 
 class RiderOffer(Base):
-	__tablename__ = "rider_offers"
+    __tablename__ = "rider_offers"
 
-	id = Column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
 
-	order_id = Column(
-		Integer, ForeignKey("orders.id", ondelete="CASCADE"), nullable=False
-	)
+    order_id: Mapped[int] = mapped_column(
+        ForeignKey("orders.id", ondelete="CASCADE"),
+        nullable=False
+    )
 
-	rider_id = Column(Integer, ForeignKey("riders.id"), nullable=False)
+    rider_id: Mapped[int] = mapped_column(
+        ForeignKey("riders.id"),
+        nullable=False
+    )
 
-	status = Column(
-		Enum(OfferStatus, name="offer_status"),
-		default=OfferStatus.PENDING,
-		nullable=False,
-	)
+    status: Mapped[OfferStatus] = mapped_column(
+        Enum(OfferStatus, name="offer_status"),
+        default=OfferStatus.PENDING,
+        nullable=False
+    )
 
-	expires_at = Column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False
+    )
 
-	created_at = Column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
 
-	order = relationship("Order", back_populates="offers")
-	rider = relationship("Rider", back_populates="offers")
+    order = relationship("Order", back_populates="offers")
+    rider = relationship("Rider", back_populates="offers")
 
 
 class Delivery(Base):
-	__tablename__ = "deliveries"
+    __tablename__ = "deliveries"
 
-	id = Column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
 
-	order_id = Column(Integer, ForeignKey("orders.id"), unique=True, nullable=False)
+    order_id: Mapped[int] = mapped_column(
+        ForeignKey("orders.id"),
+        unique=True,
+        nullable=False
+    )
 
-	rider_id = Column(Integer, ForeignKey("riders.id"), nullable=False)
+    rider_id: Mapped[int] = mapped_column(
+        ForeignKey("riders.id"),
+        nullable=False
+    )
 
-	status = Column(
-		Enum(DeliveryStatus, name="delivery_status"),
-		default=DeliveryStatus.ASSIGNED,
-		nullable=False,
-	)
+    status: Mapped[DeliveryStatus] = mapped_column(
+        Enum(DeliveryStatus, name="delivery_status"),
+        default=DeliveryStatus.ASSIGNED,
+        nullable=False
+    )
 
-	assigned_at = Column(DateTime(timezone=True), server_default=func.now())
+    assigned_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
 
-	picked_up_at = Column(DateTime(timezone=True))
-	delivered_at = Column(DateTime(timezone=True))
+    picked_up_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
 
-	order = relationship("Order", back_populates="delivery")
-	rider = relationship("Rider", back_populates="deliveries")
+    delivered_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    order = relationship("Order", back_populates="delivery")
+    rider = relationship("Rider", back_populates="deliveries")
