@@ -1,6 +1,5 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from typing import NoReturn
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -8,7 +7,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from models.address import Address
-from models.customer import Customer
 from models.delivery import Delivery, RiderOffer
 from models.enums import (
 	DeliveryStatus,
@@ -25,42 +23,31 @@ from models.rider import Rider
 from models.tracking import RiderLocation
 from models.user import User
 from schemas.api_schema import (
-	AddressCreate,
 	EvaluationActors,
 	MenuItemCreate,
 	MenuItemPatch,
 	OrderCreate,
-	ProfilePatch,
 	RestaurantCreate,
 	RestaurantPatch,
 	RiderAvailability,
 	RiderLocationInput,
 	RiderPatch,
 )
-
-
-def _not_found(entity: str) -> NoReturn:
-	raise HTTPException(status_code=404, detail=f"{entity} not found")
+from services.utils.not_found import not_found
+from services.utils.order_data import order_data
+from services.utils.customer_for_user import customer_for_user
 
 
 def _restaurant_for_user(db: Session, user: User) -> Restaurant:
 	restaurant = db.scalar(select(Restaurant).where(Restaurant.user_id == user.id))
 	if restaurant is None:
-		_not_found("Restaurant profile")
+		not_found("Restaurant profile")
 	return restaurant
-
-
-def _customer_for_user(db: Session, user: User) -> Customer:
-	customer = db.scalar(select(Customer).where(Customer.user_id == user.id))
-	if customer is None:
-		_not_found("Customer profile")
-	return customer
-
 
 def _rider_for_user(db: Session, user: User) -> Rider:
 	rider = db.scalar(select(Rider).where(Rider.user_id == user.id))
 	if rider is None:
-		_not_found("Rider profile")
+		not_found("Rider profile")
 	return rider
 
 
@@ -88,26 +75,7 @@ def _menu_data(item: MenuItem) -> dict:
 	}
 
 
-def _order_data(order: Order) -> dict:
-	return {
-		"id": order.id,
-		"customer_id": order.customer_id,
-		"restaurant_id": order.restaurant_id,
-		"address_id": order.address_id,
-		"status": order.status.value,
-		"total": float(order.total),
-		"created_at": order.created_at,
-		"items": [
-			{
-				"id": item.id,
-				"menu_item_id": item.menu_item_id,
-				"name": item.menu_item.name,
-				"quantity": item.quantity,
-				"unit_price": float(item.unit_price),
-			}
-			for item in order.items
-		],
-	}
+
 
 
 def _rider_data(rider: Rider) -> dict:
@@ -135,84 +103,6 @@ def _delivery_data(delivery: Delivery) -> dict:
 	}
 
 
-def customer_profile(db: Session, user: User) -> dict:
-	customer = _customer_for_user(db, user)
-	return {"id": customer.id, **_user_profile(user)}
-
-
-def _user_profile(user: User) -> dict:
-	return {
-		"user_id": user.id,
-		"name": user.name,
-		"email": user.email,
-		"phone": user.phone,
-	}
-
-
-def patch_customer(db: Session, user: User, patch: ProfilePatch) -> dict:
-	_customer_for_user(db, user)
-	for key, value in patch.model_dump(exclude_unset=True).items():
-		if value is not None:
-			setattr(user, key, value)
-	try:
-		db.commit()
-	except IntegrityError as exc:
-		db.rollback()
-		raise HTTPException(
-			status_code=409, detail="Phone number is already registered"
-		) from exc
-	return customer_profile(db, user)
-
-
-def customer_orders(db: Session, user: User) -> list[dict]:
-	customer = _customer_for_user(db, user)
-	orders = db.scalars(
-		select(Order)
-		.where(Order.customer_id == customer.id)
-		.order_by(Order.created_at.desc())
-	).all()
-	return [_order_data(order) for order in orders]
-
-
-def customer_addresses(db: Session, user: User) -> list[dict]:
-	_customer_for_user(db, user)
-	addresses = db.scalars(
-		select(Address).where(Address.user_id == user.id).order_by(Address.id)
-	).all()
-	return [
-		{
-			"id": address.id,
-			"label": address.label,
-			"address": address.address,
-			"latitude": address.latitude,
-			"longitude": address.longitude,
-			"is_default": address.is_default,
-		}
-		for address in addresses
-	]
-
-
-def create_customer_address(db: Session, user: User, payload: AddressCreate) -> dict:
-	_customer_for_user(db, user)
-	if payload.is_default:
-		db.query(Address).filter(
-			Address.user_id == user.id,
-			Address.is_default.is_(True),
-		).update({Address.is_default: False}, synchronize_session=False)
-	address = Address(user_id=user.id, **payload.model_dump())
-	db.add(address)
-	db.commit()
-	db.refresh(address)
-	return {
-		"id": address.id,
-		"label": address.label,
-		"address": address.address,
-		"latitude": address.latitude,
-		"longitude": address.longitude,
-		"is_default": address.is_default,
-	}
-
-
 def create_restaurant(db: Session, user: User, payload: RestaurantCreate) -> dict:
 	if (
 		db.scalar(select(Restaurant.id).where(Restaurant.user_id == user.id))
@@ -236,7 +126,7 @@ def list_restaurants(db: Session, open_only: bool = False) -> list[dict]:
 def get_restaurant(db: Session, restaurant_id: int) -> dict:
 	restaurant = db.get(Restaurant, restaurant_id)
 	if restaurant is None:
-		_not_found("Restaurant")
+		not_found("Restaurant")
 	return _restaurant_data(restaurant)
 
 
@@ -267,7 +157,7 @@ def restaurant_orders(db: Session, user: User) -> list[dict]:
 		.where(Order.restaurant_id == restaurant.id)
 		.order_by(Order.created_at.desc())
 	).all()
-	return [_order_data(order) for order in orders]
+	return [order_data(order) for order in orders]
 
 
 def create_menu_item(db: Session, user: User, payload: MenuItemCreate) -> dict:
@@ -300,7 +190,7 @@ def get_menu_item(db: Session, restaurant_id: int, item_id: int) -> dict:
 		)
 	)
 	if item is None:
-		_not_found("Menu item")
+		not_found("Menu item")
 	return _menu_data(item)
 
 
@@ -315,7 +205,7 @@ def patch_menu_item(
 		)
 	)
 	if item is None:
-		_not_found("Menu item")
+		not_found("Menu item")
 	for key, value in patch.model_dump(exclude_unset=True).items():
 		if value is not None or key == "description":
 			setattr(item, key, value)
@@ -332,7 +222,7 @@ def delete_menu_item(db: Session, user: User, item_id: int) -> dict:
 		)
 	)
 	if item is None:
-		_not_found("Menu item")
+		not_found("Menu item")
 	if item.order_items:
 		item.is_available = False
 		db.commit()
@@ -343,7 +233,7 @@ def delete_menu_item(db: Session, user: User, item_id: int) -> dict:
 
 
 def create_order(db: Session, user: User, payload: OrderCreate) -> dict:
-	customer = _customer_for_user(db, user)
+	customer = customer_for_user(db, user)
 	restaurant = db.get(Restaurant, payload.restaurant_id)
 	address = db.get(Address, payload.address_id)
 	if restaurant is None or not restaurant.is_open:
@@ -406,16 +296,16 @@ def create_order(db: Session, user: User, payload: OrderCreate) -> dict:
 		db.add(RiderOffer(order_id=order.id, rider_id=rider.id, expires_at=expires))
 	db.commit()
 	db.refresh(order)
-	return _order_data(order)
+	return order_data(order)
 
 
 def _order_for_user(db: Session, user: User, order_id: int) -> Order:
 	order = db.get(Order, order_id)
 	if order is None:
-		_not_found("Order")
+		not_found("Order")
 	allowed = user.role == UserRole.ADMIN
 	if user.role == UserRole.CUSTOMER:
-		customer = _customer_for_user(db, user)
+		customer = customer_for_user(db, user)
 		allowed = order.customer_id == customer.id
 	elif user.role == UserRole.RESTAURANT:
 		restaurant = _restaurant_for_user(db, user)
@@ -436,7 +326,7 @@ def _order_for_user(db: Session, user: User, order_id: int) -> Order:
 
 
 def get_order(db: Session, user: User, order_id: int) -> dict:
-	return _order_data(_order_for_user(db, user, order_id))
+	return order_data(_order_for_user(db, user, order_id))
 
 
 def update_order_status(
@@ -465,7 +355,7 @@ def update_order_status(
 		)
 	)
 	db.commit()
-	return _order_data(order)
+	return order_data(order)
 
 
 def cancel_order(db: Session, user: User, order_id: int) -> dict:
@@ -492,7 +382,7 @@ def cancel_order(db: Session, user: User, order_id: int) -> dict:
 	).all():
 		offer.status = OfferStatus.CANCELLED
 	db.commit()
-	return _order_data(order)
+	return order_data(order)
 
 
 def order_status_history(db: Session, user: User, order_id: int) -> list[dict]:
@@ -560,7 +450,7 @@ def set_rider_availability(db: Session, user: User, payload: RiderAvailability) 
 def _rider_by_id(db: Session, user: User, rider_id: int) -> Rider:
 	rider = db.get(Rider, rider_id)
 	if rider is None:
-		_not_found("Rider")
+		not_found("Rider")
 	if user.role != UserRole.ADMIN and _rider_for_user(db, user).id != rider.id:
 		raise HTTPException(status_code=403, detail="You cannot access this rider")
 	return rider
@@ -610,7 +500,7 @@ def respond_to_offer(
 	rider = _rider_by_id(db, user, rider_id)
 	offer = db.get(RiderOffer, offer_id)
 	if offer is None or offer.rider_id != rider.id:
-		_not_found("Offer")
+		not_found("Offer")
 	if offer.status != OfferStatus.PENDING or offer.expires_at.replace(
 		tzinfo=timezone.utc
 	) <= datetime.now(timezone.utc):
@@ -670,7 +560,7 @@ def rider_deliveries(db: Session, user: User, active_only: bool = False) -> list
 def _delivery_for_user(db: Session, user: User, delivery_id: int) -> Delivery:
 	delivery = db.get(Delivery, delivery_id)
 	if delivery is None:
-		_not_found("Delivery")
+		not_found("Delivery")
 	if user.role == UserRole.RIDER:
 		allowed = delivery.rider_id == _rider_for_user(db, user).id
 	elif user.role == UserRole.CUSTOMER:
@@ -695,7 +585,7 @@ def active_deliveries(db: Session, user: User) -> list[dict]:
 		Delivery.status.in_([DeliveryStatus.ASSIGNED, DeliveryStatus.PICKED_UP])
 	)
 	if user.role == UserRole.CUSTOMER:
-		customer = _customer_for_user(db, user)
+		customer = customer_for_user(db, user)
 		query = query.join(Order).where(Order.customer_id == customer.id)
 	elif user.role == UserRole.RESTAURANT:
 		restaurant = _restaurant_for_user(db, user)
@@ -751,7 +641,7 @@ def order_payment(db: Session, user: User, order_id: int) -> dict:
 		select(Payment).where(Payment.order_id == order.id).order_by(Payment.id.desc())
 	)
 	if payment is None:
-		_not_found("Payment")
+		not_found("Payment")
 	return payment_data(payment)
 
 
@@ -770,7 +660,7 @@ def payment_data(payment: Payment) -> dict:
 def get_payment(db: Session, user: User, payment_id: int) -> dict:
 	payment = db.get(Payment, payment_id)
 	if payment is None:
-		_not_found("Payment")
+		not_found("Payment")
 	_order_for_user(db, user, payment.order_id)
 	return payment_data(payment)
 
@@ -788,7 +678,7 @@ def payment_webhook(
 		return {"event_id": event_id, "processed": True, "duplicate": True}
 	payment = db.get(Payment, payment_id)
 	if payment is None:
-		_not_found("Payment")
+		not_found("Payment")
 	try:
 		payment.status = PaymentStatus(status.upper())
 	except ValueError as exc:
