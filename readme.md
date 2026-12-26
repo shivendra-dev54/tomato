@@ -44,3 +44,21 @@ Run the API integration suite using the backend virtual environment:
 ```sh
 .venv/bin/python -m pytest
 ```
+
+## local postgres conf with docker
+
+```yaml
+services:
+  postgres:
+    image: docker.io/library/postgres:16
+    container_name: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data:Z
+```
