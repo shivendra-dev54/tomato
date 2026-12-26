@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy import (
     Integer,
     ForeignKey,
@@ -32,12 +34,12 @@ class RiderOffer(Base):
         nullable=False
     )
 
-    expires_at: Mapped[DateTime] = mapped_column(
+    expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False
     )
 
-    created_at: Mapped[DateTime] = mapped_column(
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now()
     )
@@ -68,17 +70,17 @@ class Delivery(Base):
         nullable=False
     )
 
-    assigned_at: Mapped[DateTime] = mapped_column(
+    assigned_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now()
     )
 
-    picked_up_at: Mapped[DateTime | None] = mapped_column(
+    picked_up_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True
     )
 
-    delivered_at: Mapped[DateTime | None] = mapped_column(
+    delivered_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True
     )
