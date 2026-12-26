@@ -12,7 +12,7 @@ payments_router = APIRouter(prefix="/api", tags=["Payments"])
 
 
 @payments_router.post("/payments/webhook")
-def payment_webhook(
+def _payment_webhook(
 	payload: PaymentWebhook,
 	signature: str = Header(alias="X-Webhook-Signature"),
 	db: Session = Depends(get_db),
@@ -23,7 +23,7 @@ def payment_webhook(
 
 
 @payments_router.get("/orders/{order_id}/payment")
-def order_payment(
+def _order_payment(
 	order_id: int,
 	user: User = Depends(get_current_user),
 	db: Session = Depends(get_db),
