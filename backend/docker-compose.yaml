@@ -1,0 +1,25 @@
+services:
+  backend:
+    build: .
+    container_name: tomato-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+
+  db:
+    image: postgres:17
+    container_name: tomato-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tomato
+      POSTGRES_PASSWORD: your_password
+      POSTGRES_DB: tomato_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

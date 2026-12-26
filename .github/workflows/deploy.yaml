@@ -1,0 +1,24 @@
+name: Deploy tomato backend on aws ec2
+
+on:
+  push:
+    branches:
+      - main
+
+job:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: deploy with ssh
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+          cd /home/ubuntu/tomato/backend
+          git pull
+          docker compose up -d --build
